@@ -1,0 +1,31 @@
+name: Aktualizacja promocji i cen
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  update-prices:
+    runs-on: windows-latest
+    steps:
+      - name: Pobierz repozytorium
+        uses: actions/checkout@v4
+
+      - name: Aktualizuj prices.json
+        env:
+          FEED_XML_URL: ${{ secrets.FEED_XML_URL }}
+        run: |
+          if ($env:FEED_XML_URL) {
+            .\update-promos.ps1 -FeedXmlUrl $env:FEED_XML_URL
+          } else {
+            .\update-promos.ps1
+          }
+
+      - name: Zapisz zaktualizowane ceny
+        run: |
+          git config user.name "SzySzka Bot"
+          git config user.email "bot@szyszkaperfum.local"
+          git add prices.json
+          git diff --staged --quiet || git commit -m "Automatyczna aktualizacja promocji"
+          git push
